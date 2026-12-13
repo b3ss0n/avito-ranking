@@ -19,3 +19,5 @@ catboost_info/
 .idea/
 .vscode/
 .DS_Store
+
+/private-local/
