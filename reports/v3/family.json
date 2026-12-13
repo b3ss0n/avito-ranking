@@ -1,0 +1,27 @@
+{
+  "variants": [
+    "net0.2",
+    "net0.4",
+    "net0.6",
+    "words",
+    "words_net",
+    "rich",
+    "rich_net",
+    "alignment",
+    "alignment_net",
+    "brief",
+    "brief_net",
+    "text_net",
+    "balanced_net",
+    "graph_net",
+    "soft_net"
+  ],
+  "clusters": 8913,
+  "max_t_critical": 2.7630661258230713,
+  "delta": 0.0017358406000675443,
+  "se": 0.0005952347769799568,
+  "ci95": [
+    9.116755088237516e-05,
+    0.003380513649252713
+  ]
+}
