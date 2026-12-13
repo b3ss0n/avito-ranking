@@ -16,16 +16,27 @@ def verify(file, version):
     lines = file.read_text(encoding="ascii").splitlines()
     if len(lines) != 3 or lines[:2] != ["BOOTCAMP-TOP10-1", reference["fingerprint"]]:
         raise ValueError("Unexpected submission format or test fingerprint")
-    packed = zlib.decompress(base64.b64decode(lines[2], validate=True))
+    # Compressed bytes can differ between zlib implementations.
+    # The positions and the candidate fingerprint determine the ranking.
+    return verify_indices(lines[2], reference, version)
+
+
+def verify_indices(encoded, reference, version):
+    decompressor = zlib.decompressobj()
+    try:
+        packed = decompressor.decompress(
+            base64.b64decode(encoded, validate=True), reference["packed_indices"] + 1
+        )
+    except (ValueError, zlib.error) as error:
+        raise ValueError("Invalid compressed submission") from error
+    if not decompressor.eof or decompressor.unused_data or decompressor.unconsumed_tail:
+        raise ValueError("Incomplete or trailing compressed data")
     if len(packed) != reference["packed_indices"]:
         raise ValueError("Unexpected number of top-10 positions")
-    # Reference hashes were recorded on Windows.
-    canonical = ("\r\n".join(lines) + "\r\n").encode("ascii")
-    expected = reference["sha256"][f"submission-top10-{version}.txt"]
-    if hashlib.sha256(canonical).hexdigest() != expected:
+    if hashlib.sha256(packed).hexdigest() != reference["indices_sha256"]:
         raise ValueError(f"The top-10 rankings differ from {version}")
     print(
-        f"{version}: {reference['searches']} searches, {len(packed)} positions, exact match"
+        f"{version}: {reference['searches']} searches, {len(packed)} positions, exact ranking match"
     )
 
 

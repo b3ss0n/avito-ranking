@@ -99,10 +99,11 @@ def build_features(path, labeled):
         columns.append("target")
         dtypes["target"] = "int8"
     for batch in pd.read_csv(path, dtype=dtypes, chunksize=120000):
-        assert all(
+        if not all(
             batch[name].str.fullmatch(r"[0-9a-f]{24}").fillna(False).all()
             for name in ("search_id", "item_id")
-        )
+        ):
+            raise ValueError("Expected 24 lowercase hexadecimal digits per identifier")
         searches.append(batch.search_id.to_numpy(dtype="S24"))
         items.append(batch.item_id.to_numpy(dtype="S24"))
         title = batch.title.fillna("")
@@ -126,12 +127,15 @@ def build_features(path, labeled):
     del parts
     search, item, title = map(np.concatenate, (searches, items, titles))
     start = np.r_[True, search[1:] != search[:-1]]
-    assert len(np.unique(search[start])) == start.sum()
-    assert not np.any(~start[1:] & (item[1:] <= item[:-1]))
+    if len(np.unique(search[start])) != start.sum():
+        raise ValueError("Rows for each search must be contiguous")
+    if np.any(~start[1:] & (item[1:] <= item[:-1])):
+        raise ValueError("Expected unique item IDs in lexical order within each search")
     group = start.cumsum(dtype=np.int32) - 1
     sizes = np.bincount(group)
     grouped = data.groupby(group, sort=False)
-    assert (grouped.day.nunique() == 1).all()
+    if not (grouped.day.nunique() == 1).all():
+        raise ValueError("Multiple days found in the same search")
     data["group_size"] = sizes[group].astype(np.float32)
     data["query_duplicate_title_fraction"] = (
         pd.Series(title).groupby([group, title], sort=False).transform("size")

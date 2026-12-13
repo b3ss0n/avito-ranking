@@ -8,5 +8,6 @@
   "sha256": {
     "submission.csv": "fe89d9a2c9462946931948a7f2288a061bb94254d00cd3f2a32c11a9ee5d5a8d",
     "submission-top10-v4.txt": "a71bf2039deb41a55ca866f56909abf8d5073e28e66a3743a3dde186ff415ab5"
-  }
+  },
+  "indices_sha256": "1c98dd703dcfa6067a4a40a54916a459a8481087d6beb7dba279a6b5ef428c82"
 }

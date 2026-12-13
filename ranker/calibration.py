@@ -74,8 +74,8 @@ def estimate(frame, base, history, raw, ctx, neighbors, context, out):
         counts.update(set(row.split()))
     vocabulary = {t for t, n in counts.items() if n >= 30}
     for day in (2, 4):
-        train = (frame.day <= day - 2).to_numpy()
-        valid = (frame.day == day).to_numpy()
+        train = (frame.day <= day - 2).to_numpy(copy=True)
+        valid = (frame.day == day).to_numpy(copy=True)
         tr = frame.loc[train].reset_index(drop=True)
         v = frame.loc[valid].reset_index(drop=True)
         v["group"] = pd.factorize(v.group, sort=False)[0]

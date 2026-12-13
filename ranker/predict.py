@@ -124,7 +124,8 @@ def score_block(source, weights_dir, version="v3"):
     )
     del sm, lx, ctx, Z, K
     score = final(weights_dir, a, score, inputs4)
-    assert np.isfinite(score).all()
+    if not np.isfinite(score).all():
+        raise ValueError("Non-finite V4 prediction")
 
     return search, ids, score
 
@@ -179,17 +180,35 @@ def main():
         parser.error(f"Missing template: {template}")
     out.parent.mkdir(parents=True, exist_ok=True)
     search, ids, score = score_by_day(args.source, args.weights, args.version)
-    with (
-        template.open(encoding="utf8", newline="") as inp,
-        out.open("x", encoding="utf8", newline="") as target,
+    write_submission(template, out, search, ids, score)
+
+
+def write_submission(template, out, search, ids, score):
+    """Check all identifiers before creating the output, including under python -O."""
+    header = ["search_id", "item_id", "score"]
+    if (
+        len(search) != len(ids)
+        or len(search) != len(score)
+        or not np.isfinite(score).all()
     ):
+        raise ValueError("Wrong number of predictions or non-finite score")
+    with template.open(encoding="utf-8-sig", newline="") as inp:
         reader = csv.reader(inp)
+        if next(reader, None) != header:
+            raise ValueError("Expected template columns search_id,item_id,score")
+        for line, (s, i) in enumerate(zip(search, ids, strict=True), start=2):
+            row = next(reader, None)
+            if row is None or len(row) != 3 or row[:2] != [s.decode(), i.decode()]:
+                raise ValueError(
+                    f"Template and test keys differ at row {line}. Use the original row order."
+                )
+        if next(reader, None) is not None:
+            raise ValueError("Extra rows in template")
+    with out.open("x", encoding="utf8", newline="") as target:
         writer = csv.writer(target)
-        assert next(reader) == ["search_id", "item_id", "score"]
-        writer.writerow(["search_id", "item_id", "score"])
-        for row, s, i, p in zip(reader, search, ids, score, strict=True):
-            assert row[:2] == [s.decode(), i.decode()]
-            writer.writerow([*row[:2], p])
+        writer.writerow(header)
+        for s, i, p in zip(search, ids, score, strict=True):
+            writer.writerow([s.decode(), i.decode(), p])
     print(len(score), "rows saved")
 
 
